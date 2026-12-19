@@ -38,11 +38,15 @@ public class EmoteSystem : MonoBehaviour
 
     void Start()
     {
+        int loaded = 0;
         for (int i = 1; i < 5; i++)
         {
             var tex = Resources.Load<Texture2D>("JIGOKU/Emotes/" + Files[i]);
-            if (tex != null) sprites[i] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+            if (tex != null) loaded++;
+            else tex = BackupSticker(i);
+            sprites[i] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
         }
+        Debug.Log("[JIGOKU] emotes: " + loaded + "/4 sticker pictures loaded" + (loaded < 4 ? " (using simple backup stickers)" : ""));
         musicSrc = gameObject.AddComponent<AudioSource>();
         musicSrc.playOnAwake = false; musicSrc.loop = true; musicSrc.spatialBlend = 0f; musicSrc.volume = 0.75f;
         if (showButtons) BuildButtons();
@@ -264,6 +268,25 @@ public class EmoteSystem : MonoBehaviour
         ps.transform.rotation = Quaternion.Euler(0f, player.eulerAngles.y, 0f);
         ps.Play();
         tears = ps;
+    }
+
+    // simple backup sticker: a coloured disc with a white ring (only if the PNGs can't load)
+    static Texture2D BackupSticker(int i)
+    {
+        Color[] cols = { Color.white, new Color(1f, 0.45f, 0.1f), new Color(0.6f, 0.25f, 0.95f), new Color(1f, 0.8f, 0.15f), new Color(0.35f, 0.65f, 1f) };
+        const int N = 128;
+        var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f));
+                float a = Mathf.Clamp01(N / 2f - 2 - d);
+                Color c = d > N / 2f - 12 ? Color.white : cols[i];
+                c.a = a;
+                t.SetPixel(x, y, c);
+            }
+        t.Apply();
+        return t;
     }
 
     // ------------------------------------------------------------------ emote button + wheel

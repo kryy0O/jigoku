@@ -51,6 +51,7 @@ public static class JigokuAutoSetup
         Ensure<Leaderboard>(go);
         Ensure<LeaderboardUI>(go);
         Ensure<AtmosphereFX>(go);
+        Ensure<JigokuLateApply>(go);
         FillEmotes(Ensure<EmoteSystem>(go));
 
         var pm = Object.FindFirstObjectByType<PlayerMove>(FindObjectsInactive.Include);
@@ -109,66 +110,103 @@ public static class JigokuAutoSetup
     }
 }
 
-// The dark horror walls, applied at runtime (Level 1 tower walls + Level 2 maze).
+// The horror walls, applied at runtime: glowing lava rock on Level 1, dark dungeon stone in the Level 2 maze.
 // Changes only the materials while playing; the scene file keeps its originals.
+// Never fails silently: if the custom shader or PNGs can't load, it uses Unity's Standard shader and
+// textures generated in code, and it prints one "[JIGOKU] walls: ..." line in the Console.
 public static class JigokuWalls
 {
     static Material lava, maze;
+    static string report = "";
 
     public static Material LavaRock()
     {
         if (lava == null)
-            lava = Make("lavarock", "jigoku_lavarock_albedo", new Color(1.6f, 0.12f, 0.03f), 0.2f, 0.18f, 0.6f, Color.white);
+            lava = Make("lavarock", new Color(2.6f, 0.45f, 0.06f), 0.22f, 0.3f, 0.45f, Color.white,
+                        JigokuProcTex.LavaRockAlbedo, JigokuProcTex.LavaRockVeins);
         return lava;
     }
 
     public static Material MazeStone()
     {
         if (maze == null)
-            maze = Make("mazestone", "jigoku_mazestone_albedo", new Color(0.12f, 0.3f, 0.55f), 0.33f, 0.12f, 0.7f, new Color(0.85f, 0.85f, 0.9f));
+            maze = Make("mazestone", new Color(0.15f, 0.35f, 0.6f), 0.33f, 0.12f, 0.7f, new Color(0.9f, 0.9f, 0.95f),
+                        JigokuProcTex.MazeStoneAlbedo, JigokuProcTex.MazeStoneVeins);
         return maze;
     }
 
-    static Material Make(string name, string albedo, Color glow, float scale, float pulse, float pulseAmount, Color tint)
+    static Material Make(string name, Color glow, float scale, float pulse, float pulseAmount, Color tint,
+                         System.Func<Texture2D> backupAlbedo, System.Func<Texture2D> backupVeins)
     {
+        var albedo = Resources.Load<Texture2D>("JIGOKU/FX/jigoku_" + name + "_albedo");
+        var veins = Resources.Load<Texture2D>("JIGOKU/FX/jigoku_" + name + "_veins");
+        bool pngOk = albedo != null && veins != null;
+        if (albedo == null) albedo = backupAlbedo();
+        if (veins == null) veins = backupVeins();
+
         var sh = Shader.Find("JIGOKU/Triplanar Glow Rock");
-        if (sh == null) return null;
-        var m = new Material(sh) { name = "JIGOKU dark " + name };
-        m.SetTexture("_MainTex", Resources.Load<Texture2D>("JIGOKU/FX/" + albedo));
-        m.SetTexture("_VeinTex", Resources.Load<Texture2D>("JIGOKU/FX/jigoku_" + name + "_veins"));
-        m.SetColor("_GlowColor", glow);
-        m.SetColor("_Tint", tint);
-        m.SetFloat("_Scale", scale);
-        m.SetFloat("_PulseSpeed", pulse);
-        m.SetFloat("_PulseAmount", pulseAmount);
-        m.SetFloat("_Glossiness", 0.22f);
+        Material m;
+        if (sh != null && sh.isSupported)
+        {
+            m = new Material(sh);
+            m.SetTexture("_MainTex", albedo);
+            m.SetTexture("_VeinTex", veins);
+            m.SetColor("_GlowColor", glow);
+            m.SetColor("_Tint", tint);
+            m.SetFloat("_Scale", scale);
+            m.SetFloat("_PulseSpeed", pulse);
+            m.SetFloat("_PulseAmount", pulseAmount);
+            m.SetFloat("_Glossiness", 0.22f);
+        }
+        else
+        {
+            // backup: Unity's Standard shader (always there), glow through the emission map
+            m = new Material(Shader.Find("Standard"));
+            m.mainTexture = albedo;
+            m.mainTextureScale = Vector2.one * 3f;
+            m.color = tint;
+            m.SetTexture("_EmissionMap", veins);
+            m.SetTextureScale("_EmissionMap", Vector2.one * 3f);
+            m.SetColor("_EmissionColor", glow);
+            m.EnableKeyword("_EMISSION");
+            m.SetFloat("_Glossiness", 0.2f);
+        }
+        m.name = "JIGOKU " + name;
+        report += name + ": shader " + (sh != null && sh.isSupported ? "custom" : "Standard (backup)") +
+                  ", textures " + (pngOk ? "PNG" : "generated (backup)") + ". ";
         return m;
     }
 
     public static void Apply()
     {
-        Swap("Level 1", "Environment/TowerWalls", LavaRock(), false);
-        Swap("Level 2", "Maze", MazeStone(), true);
+        report = "";
+        lava = null; maze = null;
+        int a = Swap("Level 1", "Environment/TowerWalls", LavaRock(), false);
+        int b = Swap("Level 2", "Maze", MazeStone(), true);
+        Debug.Log("[JIGOKU] walls: Level 1 " + a + " walls, Level 2 maze " + b + " walls. " + report);
     }
 
-    static void Swap(string rootName, string path, Material mat, bool mostCommonOnly)
+    static int Swap(string rootName, string path, Material mat, bool mostCommonOnly)
     {
-        if (mat == null) return;
-        var root = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                         .FirstOrDefault(t => t.parent == null && t.name == rootName);
-        var t0 = root != null ? root.Find(path) : null;
-        if (t0 == null) return;
-        var rends = t0.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterials.Length == 1).ToArray();
+        if (mat == null) return 0;
+        Transform t0 = null;
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t.parent == null && t.name == rootName) { t0 = t.Find(path); if (t0 != null) break; }
+        if (t0 == null) { report += "(" + rootName + "/" + path + " not found) "; return 0; }
+        var rends = t0.GetComponentsInChildren<Renderer>(true).Where(r => !(r is ParticleSystemRenderer)).ToArray();
         Material common = null;
         if (mostCommonOnly)
-            common = rends.Where(r => r.sharedMaterial != null && r.sharedMaterial != mat)
+            common = rends.Where(r => r.sharedMaterial != null)
                           .GroupBy(r => r.sharedMaterial).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+        int n = 0;
         foreach (var r in rends)
         {
-            if (r.sharedMaterial == mat) continue;
-            if (mostCommonOnly && r.sharedMaterial != common
-                && (r.sharedMaterial == null || !r.sharedMaterial.name.StartsWith("JIGOKU_MazeStone"))) continue;
-            r.sharedMaterial = mat;
+            if (mostCommonOnly && r.sharedMaterial != common) continue;
+            var arr = r.sharedMaterials;
+            for (int i = 0; i < arr.Length; i++) arr[i] = mat;
+            r.sharedMaterials = arr;
+            n++;
         }
+        return n;
     }
 }
