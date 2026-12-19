@@ -24,6 +24,7 @@ Alarm / Switch / Shutter / WindowHit into their objects. Run it once and save if
 - **Emotes** (Stumble-Guys style wheel): your character really moves, a sticker pops above the head, with sound. Stickers are original art.
 - **Toy dolls**: Cymbal Monkey (clang-clang + giggle) and Toy Dino (roar + stomp) wake up when you're near. Placed next to Level 1 checkpoints and in maze dead ends.
 - **Maze traps (Level 2)**: lava jumps with stepping stones, spike walls (click + red glow → spikes), flame jets (hiss → fire). Touching them = like lava (lose a heart, respawn). Kept 6 m away from the stairs, quiz doors, key, key door and goal.
+- **Maze toy room (Level 2)**: wandering toy pets (dogs that follow you and bark, cats that meow, hissing snakes, a hopping bunny, cheeping chicks), teddy bears whose heads turn to watch you (music box), squeaky rubber ducks, toy blocks, balls you can kick, extra cymbal monkeys and dinos, and flickering candles for dim horror light.
 - Timer per level, name entry, leaderboard (online with Firebase, see below).
 
 ## Moving traps & dolls by hand · ကိုယ်တိုင်ရွှေ့ချင်ရင်

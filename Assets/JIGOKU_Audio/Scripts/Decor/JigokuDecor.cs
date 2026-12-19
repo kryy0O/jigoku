@@ -12,7 +12,7 @@ public static class JigokuDecor
 {
     public const string RootName = "JIGOKU Traps & Dolls";
 
-    public static GameObject Place(int lavaJumps = 3, int spikeWalls = 4, int flameJets = 3, int mazeDolls = 3)
+    public static GameObject Place(int lavaJumps = 3, int spikeWalls = 4, int flameJets = 3, int mazeDolls = 6)
     {
         var existing = GameObject.Find(RootName);
         if (existing != null) return existing;
@@ -21,6 +21,9 @@ public static class JigokuDecor
         var root = new GameObject(RootName);
         PlaceMaze(root.transform, lavaJumps, spikeWalls, flameJets, mazeDolls);
         PlaceLevel1Dolls(root.transform);
+        PlacePets(root.transform);
+        PlaceToys(root.transform);
+        Debug.Log("[JIGOKU] traps & dolls placed: " + root.transform.childCount + " (maze floor y=" + MazeFloor.ToString("0.0") + ")");
         return root;
     }
 
@@ -42,7 +45,8 @@ public static class JigokuDecor
         var rends = maze.GetComponentsInChildren<Renderer>();
         if (rends.Length == 0) return;
         Bounds b = rends[0].bounds; foreach (var r in rends) b.Encapsulate(r.bounds);
-        float floorY = b.min.y;
+        float floorY = FloorHeight(b);
+        MazeBounds = b; MazeFloor = floorY; HasMaze = true;
 
         // places we must keep clear
         var avoid = new List<Vector3>();
@@ -88,8 +92,8 @@ public static class JigokuDecor
             }
 
             // straight corridor along X or Z
-            bool alongX = n + s >= 1.8f && n + s <= 4.6f && e >= 3f && w >= 3f;
-            bool alongZ = e + w >= 1.8f && e + w <= 4.6f && n >= 3f && s >= 3f;
+            bool alongX = n + s >= 1.8f && n + s <= 8f && e >= 3f && w >= 3f;
+            bool alongZ = e + w >= 1.8f && e + w <= 8f && n >= 3f && s >= 3f;
             if (!alongX && !alongZ) continue;
             Vector3 along = alongX ? Vector3.right : Vector3.forward;
             Vector3 side = alongX ? Vector3.forward : Vector3.right;
@@ -126,6 +130,95 @@ public static class JigokuDecor
         }
     }
 
+    // Toys & decoration in the maze: candles along walls, teddies, ducks, blocks, balls, extra dolls.
+    static void PlaceToys(Transform parent)
+    {
+        if (!HasMaze) return;
+        var b = MazeBounds;
+        var rnd = new System.Random(1313);
+        var spots = new List<Vector3>();
+        var avoid = new List<Vector3>();
+        foreach (var mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (mb == null) continue;
+            string n = mb.GetType().Name;
+            if (n == "MathDoor" || n == "KeyDoor" || n == "KeyItem" || n == "LevelGoal" || n == "LavaJumpTrap" || n == "SpikeWallTrap" || n == "FlameJetTrap")
+                avoid.Add(mb.transform.position);
+        }
+        var plan = new List<KeyValuePair<string, int>>
+        {
+            new KeyValuePair<string, int>("Candles", 14), new KeyValuePair<string, int>("Teddy", 5),
+            new KeyValuePair<string, int>("Duck", 6), new KeyValuePair<string, int>("Blocks", 7),
+            new KeyValuePair<string, int>("Ball", 6), new KeyValuePair<string, int>("Monkey", 3),
+            new KeyValuePair<string, int>("Dino", 2),
+        };
+        foreach (var item in plan)
+        {
+            int placed = 0, tries = 0;
+            while (placed < item.Value && tries++ < 800)
+            {
+                var p = new Vector3(Mathf.Lerp(b.min.x + 0.8f, b.max.x - 0.8f, (float)rnd.NextDouble()), MazeFloor + 0.6f,
+                                    Mathf.Lerp(b.min.z + 0.8f, b.max.z - 0.8f, (float)rnd.NextDouble()));
+                if (Physics.CheckSphere(p, 0.4f, Mask, QueryTriggerInteraction.Ignore)) continue;
+                if (!Physics.Raycast(p, Vector3.down, 1.2f, Mask, QueryTriggerInteraction.Ignore)) continue;
+                if (avoid.Any(a => Flat(a - p) < 3.5f) || spots.Any(q => Flat(q - p) < 2.2f)) continue;
+
+                // nearest wall direction: wall-huggers (candles, teddies, dolls, blocks) sit against a wall facing out
+                Vector3 wallDir = Vector3.zero; float best = 99f;
+                foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left })
+                {
+                    float dd = Dist(p, dir, 3f);
+                    if (dd < best) { best = dd; wallDir = dir; }
+                }
+                bool hugger = item.Key != "Duck" && item.Key != "Ball";
+                if (hugger && best > 1.1f) continue;
+                Vector3 pos = hugger ? p + wallDir * (best - 0.35f) : p;
+                Vector3 facing = hugger ? -wallDir : Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0) * Vector3.forward;
+
+                var go = Make(parent, item.Key, Ground(pos), facing);
+                if (item.Key == "Monkey" || item.Key == "Dino")
+                {
+                    var d = go.AddComponent<SoundDoll>();
+                    d.kind = item.Key == "Monkey" ? SoundDoll.Kind.CymbalMonkey : SoundDoll.Kind.ToyDino;
+                    go.transform.localScale = Vector3.one * 1.2f;
+                }
+                else
+                {
+                    var t = go.AddComponent<Toy>();
+                    t.kind = item.Key == "Candles" ? Toy.Kind.Candles : item.Key == "Teddy" ? Toy.Kind.Teddy :
+                             item.Key == "Duck" ? Toy.Kind.Duck : item.Key == "Blocks" ? Toy.Kind.Blocks : Toy.Kind.Ball;
+                    t.seed = spots.Count + 1;
+                }
+                spots.Add(p);
+                placed++;
+            }
+        }
+    }
+
+    // Toy pets wandering the maze: cats, dogs, snakes, a bunny and chicks.
+    static void PlacePets(Transform parent)
+    {
+        if (!HasMaze) return;
+        var kinds = new[] { Pet.Kind.Dog, Pet.Kind.Cat, Pet.Kind.Snake, Pet.Kind.Chick, Pet.Kind.Bunny,
+                            Pet.Kind.Dog, Pet.Kind.Cat, Pet.Kind.Snake, Pet.Kind.Chick, Pet.Kind.Chick };
+        var rnd = new System.Random(4242);
+        var b = MazeBounds;
+        int placed = 0, tries = 0;
+        var spots = new List<Vector3>();
+        while (placed < kinds.Length && tries++ < 600)
+        {
+            var p = new Vector3(Mathf.Lerp(b.min.x + 1, b.max.x - 1, (float)rnd.NextDouble()), MazeFloor + 0.6f,
+                                Mathf.Lerp(b.min.z + 1, b.max.z - 1, (float)rnd.NextDouble()));
+            if (Physics.CheckSphere(p, 0.5f, Mask, QueryTriggerInteraction.Collide)) continue;
+            if (spots.Any(q => Flat(q - p) < 4f)) continue;
+            spots.Add(p);
+            var go = Make(parent, kinds[placed] + " (pet)", new Vector3(p.x, MazeFloor, p.z),
+                          Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0) * Vector3.forward);
+            go.AddComponent<Pet>().kind = kinds[placed];
+            placed++;
+        }
+    }
+
     static void PlaceLevel1Dolls(Transform parent)
     {
         var l1 = FindPath("Level 1", null);
@@ -146,6 +239,26 @@ public static class JigokuDecor
                 break;
             }
         }
+    }
+
+    public static Bounds MazeBounds;
+    public static float MazeFloor;
+    public static bool HasMaze;
+
+    // The walk-on height inside the maze: most common surface hit by rays from above that isn't a wall top.
+    static float FloorHeight(Bounds b)
+    {
+        var rnd = new System.Random(7);
+        var ys = new List<float>();
+        for (int i = 0; i < 120; i++)
+        {
+            var o = new Vector3(Mathf.Lerp(b.min.x, b.max.x, (float)rnd.NextDouble()), b.max.y + 2f, Mathf.Lerp(b.min.z, b.max.z, (float)rnd.NextDouble()));
+            if (Physics.Raycast(o, Vector3.down, out RaycastHit h, b.size.y + 10f, Mask, QueryTriggerInteraction.Ignore) && h.point.y < b.max.y - 1f)
+                ys.Add(h.point.y);
+        }
+        if (ys.Count == 0) return b.min.y;
+        ys.Sort();
+        return ys[ys.Count / 2];
     }
 
     static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
