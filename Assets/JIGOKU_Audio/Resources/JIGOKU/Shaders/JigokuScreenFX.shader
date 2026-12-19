@@ -39,14 +39,14 @@ Shader "Hidden/JIGOKU/ScreenFX"
 
     float Hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
-    half4 FragPrefilter(v2f_img i) : SV_Target { return half4(Prefilter(Box4(i.uv, 1)), 1); }
+    half4 FragPrefilter(v2f_img i) : SV_Target { return half4(min(Prefilter(Box4(i.uv, 1)), 4.0), 1); }
     half4 FragDown(v2f_img i) : SV_Target { return half4(Box4(i.uv, 1), 1); }
     half4 FragUp(v2f_img i) : SV_Target { return half4(Box4(i.uv, 0.5), 1); }
 
     half4 FragComposite(v2f_img i) : SV_Target
     {
         half4 src = tex2D(_MainTex, i.uv);
-        half3 col = src.rgb + tex2D(_BloomTex, i.uv).rgb * _Intensity;
+        half3 col = src.rgb + min(tex2D(_BloomTex, i.uv).rgb * _Intensity, 0.6);
 
         half lum = dot(col, half3(0.299, 0.587, 0.114));
         col = lerp(lum.xxx, col, _Saturation);

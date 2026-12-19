@@ -26,9 +26,9 @@ public class ScreenFX : MonoBehaviour
     public Grade mazeLook = new Grade { tint = new Color(0.66f, 0.72f, 0.8f), saturation = 0.6f, contrast = 1.2f, bloom = 0.35f, vignette = 0.82f, grain = 0.05f };
     public Grade townLook = new Grade { tint = new Color(0.78f, 0.8f, 0.7f), saturation = 0.55f, contrast = 1.22f, bloom = 0.5f, vignette = 0.78f, grain = 0.065f };
 
-    [Header("Bloom")]
-    [Range(0f, 2f)] public float threshold = 0.95f;
-    [Range(0f, 1f)] public float softKnee = 0.5f;
+    [Header("Bloom (only the brightest highlights glow)")]
+    [Range(0f, 3f)] public float bloomThreshold = 1.05f;
+    [Range(0f, 1f)] public float softKnee = 0.3f;
     [Range(2, 7)] public int iterations = 5;
 
     [Header("Danger (zombies close)")]
@@ -82,9 +82,8 @@ public class ScreenFX : MonoBehaviour
     {
         if (!EnsureMaterial()) { Graphics.Blit(src, dst); return; }
 
-        mat.SetFloat("_Threshold", threshold);
-        mat.SetFloat("_Knee", Mathf.Max(0.0001f, threshold * softKnee));
-        mat.SetFloat("_Intensity", cur.bloom);
+        mat.SetFloat("_Threshold", bloomThreshold);
+        mat.SetFloat("_Knee", Mathf.Max(0.0001f, bloomThreshold * softKnee));
         mat.SetFloat("_Vignette", cur.vignette);
         mat.SetFloat("_Grain", cur.grain);
         mat.SetFloat("_Saturation", cur.saturation);
@@ -120,6 +119,8 @@ public class ScreenFX : MonoBehaviour
             RenderTexture.ReleaseTemporary(curRT);
             curRT = mips[i];
         }
+        // the upsample passes ADD every blur level together, so divide by how many there are
+        mat.SetFloat("_Intensity", cur.bloom / count);
         mat.SetTexture("_BloomTex", curRT);
         Graphics.Blit(src, dst, mat, 3);
         RenderTexture.ReleaseTemporary(curRT);
