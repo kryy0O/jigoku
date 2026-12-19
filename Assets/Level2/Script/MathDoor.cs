@@ -108,11 +108,21 @@ public class MathDoor : MonoBehaviour
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
 
+                // [SOUND] correct answer + door sliding down
+                if (SoundManager.Instance != null)
+                {
+                    SoundManager.Instance.PlayQuizCorrect();
+                    SoundManager.Instance.PlayAt(SoundManager.Instance.doorUnlock, transform.position);
+                }
+                BurstFX.Dust(transform.position); // [SOUND] dust cloud
+
                 StartCoroutine(DoorFallDownSequence());
             }
             else
             {
                 Debug.Log("Wrong answer, try again!");
+                // [SOUND] wrong answer
+                if (SoundManager.Instance != null) SoundManager.Instance.PlayQuizWrong();
                 answerInput.text = "";
                 answerInput.ActivateInputField();
             }

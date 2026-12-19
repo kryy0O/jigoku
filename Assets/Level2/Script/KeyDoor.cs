@@ -29,6 +29,11 @@ public class KeyDoor : MonoBehaviour
 
                 if (GameManager.Instance != null) GameManager.Instance.ClearHint();
 
+                // [SOUND] door unlock / slide
+                if (SoundManager.Instance != null)
+                    SoundManager.Instance.PlayAt(SoundManager.Instance.doorUnlock, transform.position);
+                BurstFX.Dust(transform.position); // [SOUND] dust cloud
+
                 StartCoroutine(OpenDoorRoutine());
             }
             else
