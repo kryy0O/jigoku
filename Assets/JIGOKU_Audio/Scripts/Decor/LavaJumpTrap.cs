@@ -9,6 +9,7 @@ public class LavaJumpTrap : MonoBehaviour
     public float length = 5.5f;     // along the corridor
     public int stones = 2;
     public float stoneHeight = 0.45f;
+    public bool warningSkeleton = true;    // a skeleton at the edge, reaching toward the lava
 
     void Start()
     {
@@ -64,6 +65,9 @@ public class LavaJumpTrap : MonoBehaviour
         var amb = gameObject.AddComponent<AmbientLoop3D>();
         amb.clip = Resources.Load<AudioClip>("JIGOKU/Ambience/amb_lava");
         amb.volume = 0.55f; amb.hearFromDistance = 14f; amb.fullVolumeWithin = 2f;
+
+        if (warningSkeleton)
+            SkeletonProp.Spawn(transform, new Vector3(width * 0.22f, 0f, -length / 2 - 1.55f), Random.Range(-15f, 15f), false, true, false);
     }
 
     void OnDrawGizmos()

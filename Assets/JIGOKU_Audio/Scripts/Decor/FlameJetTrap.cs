@@ -9,6 +9,7 @@ public class FlameJetTrap : MonoBehaviour
     public float height = 1.1f;          // nozzle height above the floor
     public float period = 4.2f, warnTime = 0.8f, fireTime = 1.6f;
     public float offset = 0f;
+    public bool warningSkeleton = true;    // a charred skeleton in the fire's path
 
     ParticleSystem fire, smoke;
     BoxCollider killZone;
@@ -67,6 +68,7 @@ public class FlameJetTrap : MonoBehaviour
         killZone.size = new Vector3(0.9f, 1.2f, length);
         killZone.enabled = false;
         src = JigokuMats.Source3D(gameObject, 25f);
+        if (warningSkeleton) SkeletonProp.Spawn(transform, new Vector3(0.35f, 0f, 0.5f + length * 0.35f), Random.Range(60f, 120f), true, false, true);
     }
 
     void Update()

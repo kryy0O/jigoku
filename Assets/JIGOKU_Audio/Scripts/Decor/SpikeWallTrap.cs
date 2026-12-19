@@ -10,6 +10,7 @@ public class SpikeWallTrap : MonoBehaviour
     public float period = 3.2f;
     public float offset = 0f;                        // so neighbouring traps don't fire together
     public float warnTime = 0.6f, outTime = 0.7f;
+    public bool warningSkeleton = true;    // remains of a previous victim lying under the spikes
 
     Transform spikes;
     BoxCollider killZone;
@@ -46,6 +47,7 @@ public class SpikeWallTrap : MonoBehaviour
         killZone.size = new Vector3(size.x, size.y, reach);
         killZone.enabled = false;
         src = JigokuMats.Source3D(gameObject, 22f);
+        if (warningSkeleton) SkeletonProp.Spawn(transform, new Vector3(Random.Range(-0.4f, 0.4f), 0f, reach + 0.25f), Random.Range(70f, 110f), false, false, false);
     }
 
     void Update()
