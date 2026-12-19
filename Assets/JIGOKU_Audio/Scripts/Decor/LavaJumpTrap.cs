@@ -13,7 +13,7 @@ public class LavaJumpTrap : MonoBehaviour
 
     void Start()
     {
-        var lava = JigokuMats.Get(new Color(0.35f, 0.05f, 0.01f), 0.85f, 0f, new Color(2.8f, 0.55f, 0.06f));
+        var lava = JigokuMats.Lava();
         var crust = JigokuWalls.LavaRock();
         var stone = JigokuMats.Get(new Color(0.13f, 0.12f, 0.11f), 0.15f);
 

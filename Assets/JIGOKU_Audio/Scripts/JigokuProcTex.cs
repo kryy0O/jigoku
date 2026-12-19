@@ -71,6 +71,12 @@ public static class JigokuProcTex
         return new Color(g, g, g);
     }, "jigoku_lavarock_veins (generated)");
 
+    public static Texture2D LavaNoise() => Make((u, v) =>
+    {
+        float n = Mathf.Clamp01(Fbm(u, v, 41) * 1.3f - Mathf.Abs(Fbm(v, u, 42) - 0.5f) * 0.8f);
+        return new Color(n, n, n);
+    }, "jigoku_lava_noise (generated)");
+
     public static Texture2D MazeStoneAlbedo() => Make((u, v) =>
     {
         int rows = 8; float row = Mathf.Floor(v * rows);

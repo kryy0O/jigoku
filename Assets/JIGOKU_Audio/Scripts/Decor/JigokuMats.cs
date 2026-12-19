@@ -52,6 +52,25 @@ public static class JigokuMats
         return s;
     }
 
+    // Flowing lava surface: custom shader if available, otherwise Standard with an orange glow.
+    static Material lava;
+    public static Material Lava()
+    {
+        if (lava != null) return lava;
+        var sh = Shader.Find("JIGOKU/Lava");
+        if (sh != null && sh.isSupported)
+        {
+            lava = new Material(sh) { name = "JIGOKU lava" };
+            var noise = Resources.Load<Texture2D>("JIGOKU/FX/jigoku_lava_noise");
+            lava.SetTexture("_NoiseTex", noise != null ? noise : JigokuProcTex.LavaNoise());
+        }
+        else
+        {
+            lava = Get(new Color(0.5f, 0.08f, 0.0f), 0.8f, 0f, new Color(1.0f, 0.3f, 0.02f));
+        }
+        return lava;
+    }
+
     public static Transform Player()
     {
         var pm = Object.FindFirstObjectByType<PlayerMove>();

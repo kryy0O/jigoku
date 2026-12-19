@@ -8,7 +8,7 @@ using UnityEngine;
 //   Candles: 1-3 candles with real flames and flickering light (dim horror lighting)
 public class Toy : MonoBehaviour
 {
-    public enum Kind { Teddy, Duck, Blocks, Ball, Candles }
+    public enum Kind { Teddy, Duck, Blocks, Ball, Candles, WallTorch }
     public Kind kind = Kind.Teddy;
     public int seed = 1;
 
@@ -30,6 +30,7 @@ public class Toy : MonoBehaviour
             case Kind.Blocks: BuildBlocks(); break;
             case Kind.Ball: BuildBall(); break;
             case Kind.Candles: BuildCandles(); break;
+            case Kind.WallTorch: BuildWallTorch(); break;
         }
     }
 
@@ -160,9 +161,35 @@ public class Toy : MonoBehaviour
                 var l = new GameObject("Candle light").AddComponent<Light>();
                 l.transform.SetParent(holder, false);
                 l.transform.localPosition = new Vector3(0, h + 0.15f, 0);
-                l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.25f); l.range = 4.5f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+                l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.25f); l.range = 5.5f; l.intensity = 2f; l.shadows = LightShadows.None;
             }
         }
+    }
+
+    // Iron bracket on the wall holding a burning torch: real flame, embers, smoke, warm flickering light.
+    // Place on a wall with the blue arrow (forward) pointing out into the room.
+    void BuildWallTorch()
+    {
+        var iron = JigokuMats.Get(new Color(0.12f, 0.11f, 0.1f), 0.5f, 0.8f);
+        var wood = JigokuMats.Get(new Color(0.28f, 0.16f, 0.08f), 0.2f);
+        var cloth = JigokuMats.Get(new Color(0.18f, 0.12f, 0.08f), 0.1f);
+        var holder = JigokuMats.Pivot(model, new Vector3(0, 2.1f, 0.05f), "Torch");
+        JigokuMats.Part(PrimitiveType.Cube, holder, new Vector3(0, 0, 0), new Vector3(0.14f, 0.22f, 0.04f), iron, null, false, "Wall plate");
+        JigokuMats.Part(PrimitiveType.Cube, holder, new Vector3(0, -0.06f, 0.1f), new Vector3(0.04f, 0.04f, 0.2f), iron, null, false, "Arm");
+        JigokuMats.Part(PrimitiveType.Cylinder, holder, new Vector3(0, -0.04f, 0.2f), new Vector3(0.09f, 0.03f, 0.09f), iron, null, false, "Ring");
+        var stick = JigokuMats.Pivot(holder, new Vector3(0, -0.04f, 0.2f), "Stick");
+        stick.localRotation = Quaternion.Euler(20f, 0, 0);
+        JigokuMats.Part(PrimitiveType.Cylinder, stick, new Vector3(0, 0.08f, 0), new Vector3(0.05f, 0.22f, 0.05f), wood);
+        JigokuMats.Part(PrimitiveType.Cylinder, stick, new Vector3(0, 0.3f, 0), new Vector3(0.075f, 0.05f, 0.075f), cloth, null, false, "Wrap");
+        var fire = stick.gameObject.AddComponent<FireFX>();
+        fire.size = 0.75f; fire.smoke = true; fire.embers = true;
+        var l = new GameObject("Torch light").AddComponent<Light>();
+        l.transform.SetParent(holder, false);
+        l.transform.localPosition = new Vector3(0, 0.45f, 0.45f);
+        l.type = LightType.Point; l.color = new Color(1f, 0.58f, 0.22f); l.range = 9f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+        var amb = gameObject.AddComponent<AmbientLoop3D>();
+        amb.clip = Resources.Load<AudioClip>("JIGOKU/Ambience/amb_fire");
+        amb.volume = 0.3f; amb.hearFromDistance = 6f; amb.fullVolumeWithin = 1.2f;
     }
 
     void OnDrawGizmos()

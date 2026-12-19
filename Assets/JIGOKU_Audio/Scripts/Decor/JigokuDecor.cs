@@ -147,6 +147,7 @@ public static class JigokuDecor
         }
         var plan = new List<KeyValuePair<string, int>>
         {
+            new KeyValuePair<string, int>("WallTorch", 18),
             new KeyValuePair<string, int>("Candles", 14), new KeyValuePair<string, int>("Teddy", 5),
             new KeyValuePair<string, int>("Duck", 6), new KeyValuePair<string, int>("Blocks", 7),
             new KeyValuePair<string, int>("Ball", 6), new KeyValuePair<string, int>("Monkey", 3),
@@ -172,7 +173,9 @@ public static class JigokuDecor
                 }
                 bool hugger = item.Key != "Duck" && item.Key != "Ball";
                 if (hugger && best > 1.1f) continue;
-                Vector3 pos = hugger ? p + wallDir * (best - 0.35f) : p;
+                bool onWall = item.Key == "WallTorch";
+                if (onWall && spots.Any(q => Flat(q - p) < 5f)) continue;      // spread torches out
+                Vector3 pos = onWall ? p + wallDir * (best - 0.02f) : hugger ? p + wallDir * (best - 0.35f) : p;
                 Vector3 facing = hugger ? -wallDir : Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0) * Vector3.forward;
 
                 var go = Make(parent, item.Key, Ground(pos), facing);
@@ -185,7 +188,7 @@ public static class JigokuDecor
                 else
                 {
                     var t = go.AddComponent<Toy>();
-                    t.kind = item.Key == "Candles" ? Toy.Kind.Candles : item.Key == "Teddy" ? Toy.Kind.Teddy :
+                    t.kind = item.Key == "WallTorch" ? Toy.Kind.WallTorch : item.Key == "Candles" ? Toy.Kind.Candles : item.Key == "Teddy" ? Toy.Kind.Teddy :
                              item.Key == "Duck" ? Toy.Kind.Duck : item.Key == "Blocks" ? Toy.Kind.Blocks : Toy.Kind.Ball;
                     t.seed = spots.Count + 1;
                 }

@@ -130,7 +130,7 @@ public static class JigokuWalls
     public static Material MazeStone()
     {
         if (maze == null)
-            maze = Make("mazestone", new Color(0.15f, 0.35f, 0.6f), 0.33f, 0.12f, 0.7f, new Color(0.9f, 0.9f, 0.95f),
+            maze = Make("mazestone", new Color(0.35f, 0.55f, 0.8f), 0.33f, 0.12f, 0.5f, new Color(1.9f, 1.85f, 1.8f),
                         JigokuProcTex.MazeStoneAlbedo, JigokuProcTex.MazeStoneVeins);
         return maze;
     }

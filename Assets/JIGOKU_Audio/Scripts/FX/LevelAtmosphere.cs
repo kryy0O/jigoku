@@ -13,7 +13,7 @@ public class LevelAtmosphere : MonoBehaviour
     }
 
     public Look lavaFog = new Look { fogColor = new Color(0.09f, 0.015f, 0.01f), density = 0.02f };
-    public Look mazeFog = new Look { fogColor = new Color(0.02f, 0.025f, 0.035f), density = 0.04f };
+    public Look mazeFog = new Look { fogColor = new Color(0.09f, 0.07f, 0.06f), density = 0.018f };
     public Look townFog = new Look { fogColor = new Color(0.07f, 0.075f, 0.06f), density = 0.03f };
     public float fadeSeconds = 2.5f;
 
