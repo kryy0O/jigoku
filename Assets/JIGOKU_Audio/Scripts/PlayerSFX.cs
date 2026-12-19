@@ -21,7 +21,8 @@ public class PlayerSFX : MonoBehaviour
 
     [Header("Hard landings & getting hit")]
     public AudioClip boneCrack;          // landing after a big drop
-    public float crackFromHeight = 4.5f; // metres fallen
+    public float crackFromHeight = 2.8f; // metres fallen (about one floor)
+    public float crackFromSpeed = 10f;   // or landing faster than this (m/s)
     public AudioClip[] hurt;             // zombie hits (Level 3 PlayerHealth)
 
     CharacterController cc;
@@ -36,9 +37,19 @@ public class PlayerSFX : MonoBehaviour
         cc = GetComponent<CharacterController>();
         lastPos = transform.position;
         peakY = transform.position.y;
-        var health = GetComponent<Jigoku.Level3.PlayerHealth>();
+    }
+
+    // Level 3 adds PlayerHealth to the player only when Level 3 starts, so keep looking for it.
+    Jigoku.Level3.PlayerHealth health;
+    float nextHealthLook;
+    void HookHealth()
+    {
+        if (health != null || Time.time < nextHealthLook) return;
+        nextHealthLook = Time.time + 1f;
+        health = GetComponent<Jigoku.Level3.PlayerHealth>();
         if (health != null) health.onDamaged.AddListener(OnDamaged);
     }
+    float minVy;
 
     void OnDamaged(float healthLeft)
     {
@@ -50,6 +61,7 @@ public class PlayerSFX : MonoBehaviour
 
     void Update()
     {
+        HookHealth();
         if (!Playing || Time.deltaTime <= 0f) { lastPos = transform.position; return; }
 
         if (cc.isGrounded) lastGroundedTime = Time.time;
@@ -83,15 +95,16 @@ public class PlayerSFX : MonoBehaviour
         if (!grounded)
         {
             airTime += Time.deltaTime;
-            if (wasGrounded) peakY = transform.position.y;
+            if (wasGrounded) { peakY = transform.position.y; minVy = 0f; }
             peakY = Mathf.Max(peakY, transform.position.y);
+            minVy = Mathf.Min(minVy, vy);
         }
         else
         {
             if (!wasGrounded && airTime >= minAirTimeForLand)
             {
                 float fallen = peakY - transform.position.y;
-                if (boneCrack != null && fallen >= crackFromHeight)
+                if (boneCrack != null && (fallen >= crackFromHeight || -minVy >= crackFromSpeed))
                 {
                     Sfx(boneCrack, 1f);
                     ScreenFX.Pulse(new Color(0.6f, 0f, 0f), 0.6f);
@@ -123,6 +136,6 @@ public class PlayerSFX : MonoBehaviour
     void Sfx(AudioClip clip, float volume)
     {
         if (clip == null || SoundManager.Instance == null) return;
-        SoundManager.Instance.PlayVaried(clip, volume);
+        SoundManager.Instance.PlayVaried(clip, Mathf.Min(1f, volume * 1.15f));
     }
 }

@@ -127,6 +127,7 @@ public class SoundManager : MonoBehaviour
         if (fxAlphaMaterial != null) BurstFX.alphaMaterial = fxAlphaMaterial;
         if (autoAddClickToButtons) HookAllButtons();
         AttachLevel3Sounds();
+        InvokeRepeating(nameof(AttachLevel3Sounds), 2f, 2f);   // Level 3 objects can appear later
     }
 
     readonly System.Collections.Generic.HashSet<Button> hooked = new System.Collections.Generic.HashSet<Button>();
@@ -314,15 +315,16 @@ public class SoundManager : MonoBehaviour
     }
 
     // 3D sound at a position in the world (door creak, zombie hit...)
-    public void PlayAt(AudioClip clip, Vector3 position, float volume = 1f, float maxDistance = 25f)
+    // Mostly-3D sound at a position (doors, cart...). Loud and clear within minDistance, still audible far away.
+    public void PlayAt(AudioClip clip, Vector3 position, float volume = 1f, float maxDistance = 40f)
     {
         if (clip == null) return;
         var go = new GameObject("SFX3D " + clip.name);
         go.transform.position = position;
         var s = go.AddComponent<AudioSource>();
-        s.spatialBlend = 1f;
+        s.spatialBlend = 0.8f;
         s.rolloffMode = AudioRolloffMode.Linear;
-        s.minDistance = 2f;
+        s.minDistance = 6f;
         s.maxDistance = maxDistance;
         s.pitch = 1f + Random.Range(-0.05f, 0.05f);
         s.volume = volume * sfxVolume;

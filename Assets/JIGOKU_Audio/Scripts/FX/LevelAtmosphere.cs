@@ -12,9 +12,9 @@ public class LevelAtmosphere : MonoBehaviour
         [Range(0f, 0.1f)] public float density = 0.02f;
     }
 
-    public Look level1 = new Look { fogColor = new Color(0.25f, 0.06f, 0.03f), density = 0.012f };
-    public Look level2 = new Look { fogColor = new Color(0.07f, 0.08f, 0.11f), density = 0.028f };
-    public Look level3 = new Look { fogColor = new Color(0.16f, 0.18f, 0.14f), density = 0.022f };
+    public Look lavaFog = new Look { fogColor = new Color(0.09f, 0.015f, 0.01f), density = 0.02f };
+    public Look mazeFog = new Look { fogColor = new Color(0.02f, 0.025f, 0.035f), density = 0.04f };
+    public Look townFog = new Look { fogColor = new Color(0.07f, 0.075f, 0.06f), density = 0.03f };
     public float fadeSeconds = 2.5f;
 
     bool origFog; Color origColor; float origDensity; FogMode origMode;
@@ -32,7 +32,7 @@ public class LevelAtmosphere : MonoBehaviour
     Look Current()
     {
         int lvl = GameManager.Instance != null ? GameManager.Instance.CurrentLevel : 1;
-        return lvl <= 1 ? level1 : lvl == 2 ? level2 : level3;
+        return lvl <= 1 ? lavaFog : lvl == 2 ? mazeFog : townFog;
     }
 
     void Update()

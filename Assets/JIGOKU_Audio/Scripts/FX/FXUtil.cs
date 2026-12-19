@@ -11,20 +11,21 @@ public static class FXUtil
     public static Material Additive(Material assigned)
     {
         if (assigned != null) return assigned;
-        if (fallbackAdd == null) fallbackAdd = Make("Legacy Shaders/Particles/Additive");
+        if (fallbackAdd == null) fallbackAdd = Make("JIGOKU/Particles Additive", "Legacy Shaders/Particles/Additive");
         return fallbackAdd;
     }
 
     public static Material Alpha(Material assigned)
     {
         if (assigned != null) return assigned;
-        if (fallbackAlpha == null) fallbackAlpha = Make("Legacy Shaders/Particles/Alpha Blended");
+        if (fallbackAlpha == null) fallbackAlpha = Make("JIGOKU/Particles Alpha", "Legacy Shaders/Particles/Alpha Blended");
         return fallbackAlpha;
     }
 
-    static Material Make(string shaderName)
+    static Material Make(string shaderName, string backup)
     {
         Shader s = Shader.Find(shaderName);
+        if (s == null) s = Shader.Find(backup);
         if (s == null) s = Shader.Find("Particles/Standard Unlit");
         if (s == null) s = Shader.Find("Sprites/Default");
         var m = new Material(s);
@@ -34,6 +35,8 @@ public static class FXUtil
 
     public static Texture2D SoftDot()
     {
+        if (dot != null) return dot;
+        dot = Resources.Load<Texture2D>("JIGOKU/FX/fx_softdot");
         if (dot != null) return dot;
         const int N = 64;
         dot = new Texture2D(N, N, TextureFormat.RGBA32, false);

@@ -14,10 +14,10 @@ using Jigoku.Level3;
 public static class JigokuSetup
 {
     const string Root = "Assets/JIGOKU_Audio";
-    const string Music = Root + "/Audio/Music/";
-    const string Amb = Root + "/Audio/Ambience/";
-    const string Sfx = Root + "/Audio/SFX/";
-    const string FxDir = Root + "/FX/";
+    const string Music = Root + "/Resources/JIGOKU/Music/";
+    const string Amb = Root + "/Resources/JIGOKU/Ambience/";
+    const string Sfx = Root + "/Resources/JIGOKU/SFX/";
+    const string FxDir = Root + "/Resources/JIGOKU/FX/";
 
     static StringBuilder log;
     static int changes;
@@ -140,7 +140,7 @@ public static class JigokuSetup
     static void FixImportSettings()
     {
         int n = 0;
-        foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { Root + "/Audio" }))
+        foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { Root + "/Resources/JIGOKU" }))
         {
             var path = AssetDatabase.GUIDToAssetPath(g);
             var ai = AssetImporter.GetAtPath(path) as AudioImporter;
@@ -379,7 +379,7 @@ public static class JigokuSetup
     }
 
     // ---------------------------------------------------------------- 9. version 2: zombies, timer, leaderboard, visuals
-    const string Shd = Root + "/Shaders/";
+    const string Shd = Root + "/Resources/JIGOKU/Shaders/";
 
     static void SetupV2(SoundManager sm, Mats mats)
     {
@@ -445,13 +445,7 @@ public static class JigokuSetup
             if (a5) Note(cam.name + ": bloom glow, colour grade per level, vignette, film grain, danger edge");
         }
 
-        // walls
-        var rock = WallMaterial("JIGOKU_LavaRock.mat", "jigoku_lavarock", new Color(4.5f, 1.1f, 0.18f), 0.22f, 0.35f, 0.45f);
-        var stone = WallMaterial("JIGOKU_MazeStone.mat", "jigoku_mazestone", new Color(0.35f, 1.1f, 2.2f), 0.35f, 0.18f, 0.6f);
-        int w1 = SwapUnder("Level 1/Environment/TowerWalls", rock, false);
-        int w2 = SwapUnder("Level 2/Maze", stone, true);
-        if (w1 > 0) Note(w1 + " Level 1 walls: volcanic rock with glowing lava veins");
-        if (w2 > 0) Note(w2 + " Level 2 maze walls: dark stone with faint glowing cracks");
+        // walls: the dark horror look is applied automatically at Play (JigokuWalls), nothing to do here
     }
 
     static Material WallMaterial(string file, string tex, Color glow, float scale, float pulseSpeed, float pulseAmount)

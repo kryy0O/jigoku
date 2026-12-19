@@ -21,13 +21,13 @@ public class ScreenFX : MonoBehaviour
         [Range(0f, 0.2f)] public float grain = 0.03f;
     }
 
-    [Header("Per-level look")]
-    public Grade level1 = new Grade { tint = new Color(1.06f, 0.96f, 0.9f), saturation = 1.1f, bloom = 1.1f, vignette = 0.5f, grain = 0.03f };
-    public Grade level2 = new Grade { tint = new Color(0.9f, 0.98f, 1.08f), saturation = 0.85f, bloom = 0.6f, vignette = 0.6f, grain = 0.035f };
-    public Grade level3 = new Grade { tint = new Color(0.97f, 1.02f, 0.9f), saturation = 0.8f, contrast = 1.1f, bloom = 0.9f, vignette = 0.55f, grain = 0.05f };
+    [Header("Per-level look (dark horror)")]
+    public Grade lavaLook = new Grade { tint = new Color(0.9f, 0.72f, 0.68f), saturation = 0.85f, contrast = 1.18f, bloom = 0.55f, vignette = 0.75f, grain = 0.045f };
+    public Grade mazeLook = new Grade { tint = new Color(0.66f, 0.72f, 0.8f), saturation = 0.6f, contrast = 1.2f, bloom = 0.35f, vignette = 0.82f, grain = 0.05f };
+    public Grade townLook = new Grade { tint = new Color(0.78f, 0.8f, 0.7f), saturation = 0.55f, contrast = 1.22f, bloom = 0.5f, vignette = 0.78f, grain = 0.065f };
 
     [Header("Bloom")]
-    [Range(0f, 2f)] public float threshold = 0.8f;
+    [Range(0f, 2f)] public float threshold = 0.95f;
     [Range(0f, 1f)] public float softKnee = 0.5f;
     [Range(2, 7)] public int iterations = 5;
 
@@ -67,7 +67,7 @@ public class ScreenFX : MonoBehaviour
     void Update()
     {
         int lvl = GameManager.Instance != null ? GameManager.Instance.CurrentLevel : 1;
-        Grade g = lvl <= 1 ? level1 : lvl == 2 ? level2 : level3;
+        Grade g = lvl <= 1 ? lavaLook : lvl == 2 ? mazeLook : townLook;
         float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f);
         cur.tint = Color.Lerp(cur.tint, g.tint, k);
         cur.saturation = Mathf.Lerp(cur.saturation, g.saturation, k);
