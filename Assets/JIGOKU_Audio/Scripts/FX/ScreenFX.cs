@@ -24,7 +24,7 @@ public class ScreenFX : MonoBehaviour
     [Header("Per-level look (dark horror)")]
     public Grade lavaLook = new Grade { tint = new Color(0.9f, 0.72f, 0.68f), saturation = 0.85f, contrast = 1.18f, bloom = 0.55f, vignette = 0.75f, grain = 0.045f };
     public Grade mazeLook = new Grade { tint = new Color(1f, 0.97f, 0.95f), saturation = 0.9f, contrast = 1.06f, bloom = 0.4f, vignette = 0.5f, grain = 0.035f };
-    public Grade townLook = new Grade { tint = new Color(0.78f, 0.8f, 0.7f), saturation = 0.55f, contrast = 1.22f, bloom = 0.5f, vignette = 0.78f, grain = 0.065f };
+    public Grade townLook = new Grade { tint = new Color(0.97f, 0.96f, 0.92f), saturation = 0.78f, contrast = 1.04f, bloom = 0.4f, vignette = 0.5f, grain = 0.045f };
 
     [Header("Bloom (only the brightest highlights glow)")]
     [Range(0f, 3f)] public float bloomThreshold = 1.05f;

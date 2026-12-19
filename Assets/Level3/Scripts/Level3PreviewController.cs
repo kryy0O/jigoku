@@ -44,8 +44,12 @@ namespace Jigoku.Level3
             }
 
             const float gravity = 22f;
-            if (controller.isGrounded)
-                verticalSpeed = Input.GetButtonDown("Jump") ? Mathf.Sqrt(2f * gravity * jumpHeight) : -1.5f;
+            // [JIGOKU] isGrounded flickers on the cobblestones -> also check just below the feet, and stick harder
+            bool grounded = controller.isGrounded || (verticalSpeed <= 0f && Physics.SphereCast(
+                transform.position + controller.center, controller.radius * 0.9f, Vector3.down, out RaycastHit groundHit,
+                controller.height / 2f - controller.radius * 0.9f + 0.25f, ~0, QueryTriggerInteraction.Ignore));
+            if (grounded)
+                verticalSpeed = Input.GetButtonDown("Jump") ? Mathf.Sqrt(2f * gravity * jumpHeight) : -5f;
             verticalSpeed -= gravity * Time.deltaTime;
 
             Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));

@@ -105,7 +105,7 @@ public class RobloxWallCamera : MonoBehaviour
         Vector3 target = desired;
         if (nearest < dist)
         {
-            target = pivot + dir / dist * (nearest - 0.2f);
+            target = pivot + dir / dist * Mathf.Max(0.7f, nearest - 0.2f);   // [JIGOKU] don't go inside the head
         }
 
         // Move camera to the target position

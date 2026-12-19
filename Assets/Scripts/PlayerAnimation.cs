@@ -66,12 +66,21 @@ public class PlayerAnimation : MonoBehaviour
         if (!level3Active && tempMove != null && tempMove.enabled && tempMove.speed > 0.01f)
             speed *= jogSpeed / tempMove.speed;
 
-        if (cc.isGrounded) lastGroundedTime = Time.time;
+        if (cc.isGrounded || NearGround()) lastGroundedTime = Time.time;   // [JIGOKU] steadier on bumpy floors
         bool grounded = Time.time - lastGroundedTime <= groundedGrace;
 
         animator.SetFloat(SpeedId, speed, speedDamp, Time.deltaTime);
         animator.SetBool(GroundedId, grounded);
         if (hasPushing) animator.SetBool(PushingId, Time.time < pushUntil);
+    }
+
+    // [JIGOKU] cc.isGrounded flickers on bumpy floors / slopes; also count the ground just below the feet.
+    bool NearGround()
+    {
+        if (cc.velocity.y > 1f) return false;   // going up = jumping
+        float dist = cc.height / 2f - cc.radius * 0.9f + 0.3f;
+        return Physics.SphereCast(transform.position + cc.center, cc.radius * 0.9f, Vector3.down,
+            out RaycastHit hit, dist, ~0, QueryTriggerInteraction.Ignore);
     }
 
     // True when the Win screen is up
