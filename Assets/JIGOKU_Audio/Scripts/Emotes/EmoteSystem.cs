@@ -42,6 +42,7 @@ public class EmoteSystem : MonoBehaviour
         for (int i = 1; i < 5; i++)
         {
             var tex = Resources.Load<Texture2D>("JIGOKU/Emotes/" + Files[i]);
+            if (tex == null) tex = FromBuiltIn(Files[i]);   // built-in copy if Resources didn't load it
             if (tex != null) loaded++;
             else tex = BackupSticker(i);
             sprites[i] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
@@ -50,6 +51,17 @@ public class EmoteSystem : MonoBehaviour
         musicSrc = gameObject.AddComponent<AudioSource>();
         musicSrc.playOnAwake = false; musicSrc.loop = true; musicSrc.spatialBlend = 0f; musicSrc.volume = 0.75f;
         if (showButtons) BuildButtons();
+    }
+
+    static Texture2D FromBuiltIn(string file)
+    {
+        string b64 = EmoteArt.Get(file);
+        if (string.IsNullOrEmpty(b64)) return null;
+        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!ImageConversion.LoadImage(t, System.Convert.FromBase64String(b64))) return null;
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.name = file + " (built-in)";
+        return t;
     }
 
     bool Playing => GameManager.Instance == null || GameManager.Instance.state == GameManager.State.Playing;

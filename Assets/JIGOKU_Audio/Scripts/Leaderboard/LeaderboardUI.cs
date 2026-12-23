@@ -26,6 +26,8 @@ public class LeaderboardUI : MonoBehaviour
     Canvas canvas;
     GameObject titleGroup, hudGroup, resultsGroup, boardGroup;
     TMP_InputField nameInput;
+    RectTransform nameBoxRT, uiRoot;
+    RectTransform startButtonRT; float nextStartSearch;
     TMP_Text stopwatch, stopwatchBest, toastBig, toastSmall, boardTitle, boardStatus;
     TMP_Text[] resultRows = new TMP_Text[4];
     CanvasGroup toastGroup;
@@ -74,6 +76,7 @@ public class LeaderboardUI : MonoBehaviour
             if (gm.state == GameManager.State.GameOver) ShowResults(0f, false);
             if (gm.state == GameManager.State.Win) ShowResults(gm.winPanelDelay, true);
             lastState = gm.state;
+            startButtonRT = null; nextStartSearch = 0f;
         }
 
         if (gm.state == GameManager.State.Playing && RunTimer.Instance != null)
@@ -194,6 +197,56 @@ public class LeaderboardUI : MonoBehaviour
         else boardStatus.text = "Offline: showing this PC. " + (Leaderboard.Instance.LastError ?? "");
     }
 
+    // Keep the name box clear of the team's START button: put it just below START
+    // (or just above, if there is no room below). Runs only on the title screen.
+    void LateUpdate()
+    {
+        if (titleGroup == null || !titleGroup.activeSelf || nameBoxRT == null) return;
+        if (startButtonRT == null && Time.unscaledTime >= nextStartSearch)
+        {
+            nextStartSearch = Time.unscaledTime + 0.5f;
+            startButtonRT = FindStartButton();
+        }
+        if (startButtonRT == null || !startButtonRT.gameObject.activeInHierarchy) return;
+
+        var c = startButtonRT.GetComponentInParent<Canvas>();
+        Camera cam = (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) ? c.worldCamera : null;
+        var corners = new Vector3[4];
+        startButtonRT.GetWorldCorners(corners);   // 0 bottom-left, 1 top-left, 2 top-right
+        Vector2 bottom = RectTransformUtility.WorldToScreenPoint(cam, (corners[0] + corners[3]) * 0.5f);
+        Vector2 top = RectTransformUtility.WorldToScreenPoint(cam, (corners[1] + corners[2]) * 0.5f);
+        Vector2 lb, lt;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(uiRoot, bottom, null, out lb);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(uiRoot, top, null, out lt);
+
+        float half = nameBoxRT.sizeDelta.y * 0.5f, gap = 24f;
+        float rootBottom = -uiRoot.rect.height * 0.5f;
+        Vector2 pos = new Vector2(lb.x, lb.y - gap - half);                 // below START
+        if (pos.y - half < rootBottom + 20f) pos = new Vector2(lt.x, lt.y + gap + half);   // no room: above
+        nameBoxRT.anchorMin = nameBoxRT.anchorMax = new Vector2(0.5f, 0.5f);
+        nameBoxRT.anchoredPosition = pos;
+    }
+
+    RectTransform FindStartButton()
+    {
+        var gm = GameManager.Instance;
+        Button[] buttons = (gm != null && gm.titlePanel != null)
+            ? gm.titlePanel.GetComponentsInChildren<Button>(true)
+            : FindObjectsByType<Button>(FindObjectsSortMode.None);
+        foreach (var b in buttons)
+        {
+            if (b == null || b.transform.IsChildOf(transform)) continue;   // not our own buttons
+            string label = "";
+            var tmp = b.GetComponentInChildren<TMP_Text>(true);
+            if (tmp != null) label = tmp.text;
+            var ugui = b.GetComponentInChildren<Text>(true);
+            if (ugui != null) label += ugui.text;
+            if (label.ToUpperInvariant().Contains("START") || b.name.ToUpperInvariant().Contains("START"))
+                return (RectTransform)b.transform;
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ building
     void Build()
     {
@@ -212,7 +265,9 @@ public class LeaderboardUI : MonoBehaviour
 
         // --- title
         titleGroup = Group(root.transform, "Title");
+        uiRoot = (RectTransform)root.transform;
         var nameBox = Box(titleGroup.transform, "Name box", new Vector2(0.5f, nameBoxHeight), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600, 130), new Color(0, 0, 0, 0));
+        nameBoxRT = (RectTransform)nameBox;
         Label(nameBox, "ENTER YOUR NAME", 26, TextAlignmentOptions.Center, dim, new Vector2(0, 42), new Vector2(600, 40));
         nameInput = MakeInput(nameBox, new Vector2(0, -16), new Vector2(560, 68));
         nameInput.text = Leaderboard.SavedNameOrEmpty;
