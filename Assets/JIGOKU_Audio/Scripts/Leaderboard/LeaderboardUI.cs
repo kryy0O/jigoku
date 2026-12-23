@@ -288,7 +288,9 @@ public class LeaderboardUI : MonoBehaviour
 
         // --- results card
         resultsGroup = Group(root.transform, "Results");
-        var card = Box(resultsGroup.transform, "Your times", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-40, 0), new Vector2(540, 520), panel);
+        // bottom-right corner, slightly smaller, so it stays clear of the big win / game-over title
+        var card = Box(resultsGroup.transform, "Your times", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30, 30), new Vector2(540, 520), panel);
+        card.localScale = Vector3.one * 0.8f;
         Label(card, "YOUR TIMES", 40, TextAlignmentOptions.Center, accent, new Vector2(0, 205), new Vector2(500, 60));
         for (int i = 0; i < 4; i++)
             resultRows[i] = Label(card, "", i == 3 ? 40 : 36, TextAlignmentOptions.Left, i == 3 ? accent : cream, new Vector2(20, 120 - i * 72), new Vector2(460, 60));
